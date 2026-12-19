@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.0.3
+
+### Fixed
+
+- `chat.completions.create` now streams from the first request. The Codex backend rejects non-streaming requests with HTTP 400 ("Stream must be set to true"), so every call used to send one wasted request before retrying as a stream. Results are assembled from the stream exactly as the retry did, so callers get the same completion from one request instead of two
+- `AsyncClient.chat.completions.create` (and `aparse`, `arun_tools`) failed with that 400 on every call, since the async path had no streaming retry. It now streams too
+
+### Known
+
+- `responses.create` without `stream=True` still sends a non-streaming request, which the Codex backend rejects. Use `responses.stream` or the chat completions surface
+
 ## 4.0.2
 
 ### Fixed

@@ -5,7 +5,7 @@ from typing import Any, cast
 import pytest
 
 import oauth_codex
-from conftest import InMemoryTokenStore
+from conftest import InMemoryTokenStore, StubResponse
 from oauth_codex.core_types import OAuthTokens
 
 
@@ -36,12 +36,7 @@ def _async_client() -> Any:
     )
 
 
-class _StubResponse:
-    def __init__(self, payload: dict[str, Any]) -> None:
-        self._payload = payload
-
-    def to_dict(self, **_kwargs: Any) -> dict[str, Any]:
-        return self._payload
+_StubResponse = StubResponse
 
 
 def test_chat_create_returns_tool_calls_without_auto_execution(

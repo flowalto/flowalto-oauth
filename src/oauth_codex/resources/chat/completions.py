@@ -6,7 +6,6 @@ import time
 import uuid
 from typing import Any
 
-from oauth_codex._exceptions import BadRequestError
 from oauth_codex.tooling import (
     build_strict_response_format,
     normalize_tool_inputs,
@@ -455,27 +454,10 @@ class Completions:
         payload["model"] = model
         payload["input"] = _messages_to_responses_input(messages)
 
-        try:
-            response = self._client.responses.create(**payload)
-            response_data = response.to_dict(exclude_unset=False, exclude_none=False)
-            return _to_chat_completion(response_data=response_data, requested_model=model)
-        except BadRequestError as exc:
-            response = getattr(exc, "response", None)
-            detail = None
-            if response is not None:
-                try:
-                    detail = response.text
-                except Exception:
-                    detail = None
-
-            if not detail or "Stream must be set to true" not in detail:
-                raise
-
-            events = list(self._client.responses.stream(**payload))
-            return _to_chat_completion_from_stream_events(
-                events=events,
-                requested_model=model,
-            )
+        # The Codex backend only accepts streaming requests, so stream from the
+        # start and assemble the events into one completion.
+        events = list(self._client.responses.stream(**payload))
+        return _to_chat_completion_from_stream_events(events=events, requested_model=model)
 
     def parse(
         self,
@@ -599,9 +581,10 @@ class AsyncCompletions:
         payload["model"] = model
         payload["input"] = _messages_to_responses_input(messages)
 
-        response = await self._client.responses.create(**payload)
-        response_data = response.to_dict(exclude_unset=False, exclude_none=False)
-        return _to_chat_completion(response_data=response_data, requested_model=model)
+        # Same as the sync path: the Codex backend only accepts streaming requests.
+        stream = await self._client.responses.stream(**payload)
+        events = [event async for event in stream]
+        return _to_chat_completion_from_stream_events(events=events, requested_model=model)
 
     async def aparse(
         self,

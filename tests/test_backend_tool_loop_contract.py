@@ -5,7 +5,7 @@ from typing import Any, cast
 import pytest
 
 import oauth_codex
-from conftest import InMemoryTokenStore
+from conftest import InMemoryTokenStore, StubResponse
 from oauth_codex.core_types import OAuthTokens
 
 
@@ -40,12 +40,7 @@ def _async_client() -> Any:
     )
 
 
-class _StubResponse:
-    def __init__(self, payload: dict[str, Any]) -> None:
-        self._payload = payload
-
-    def to_dict(self, **_kwargs: Any) -> dict[str, Any]:
-        return self._payload
+_StubResponse = StubResponse
 
 
 def test_run_tools_uses_previous_response_id_and_function_call_output(
@@ -96,7 +91,9 @@ def test_run_tools_uses_previous_response_id_and_function_call_output(
 
     assert completion.choices[0].message.content == "12"
     assert call_count["n"] == 2
-    assert "previous_response_id" not in captured_calls[0]
+    # responses.stream passes every parameter by name, so None arrives here;
+    # the engine drops None values before anything is sent.
+    assert captured_calls[0].get("previous_response_id") is None
     assert captured_calls[1]["previous_response_id"] == "resp_1"
     assert captured_calls[1]["input"] == [
         {
