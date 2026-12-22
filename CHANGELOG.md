@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- The import name is now `flowalto_oauth`, matching the package name. `oauth_codex` still works as an alias for the package and its `auth`, `core_types`, `errors`, `registry`, `store` and `types` modules. Stored logins, the keyring entry and the `CODEX_OAUTH_*` variables are unchanged
+- Removed `client.files`, `client.vector_stores`, `client.responses.input_tokens` and `client.models.retrieve`. The Codex backend has none of these endpoints, so every call failed with a 404. To send a file, put it in the message as an `input_file` part
+- Removed `with_raw_response` and `with_streaming_response`, and the `Response` and `ResponseStreamEvent` fields that only repeated or never held backend data. Everything the backend sends is in `raw_response` and `raw`
+- Removed exception classes the package does not raise
+- A response that fails or ends early raises `APIError` instead of `RuntimeError` or `ValueError`
+
+### Added
+
+- `chat.completions` accepts message objects taken from an earlier completion
+- `client.chat.completions` has `run_tools` too; `client.beta.chat` is now the same object as `client.chat`
+
+### Fixed
+
+- `responses.stream` yields events as they arrive. It used to wait for the whole response first
+- `models.list` works, sync and async
+- Tool functions can take Pydantic models. Schemas come from the type annotations, and arguments are converted to them before the call
+- API errors show the backend's reason, such as "Unsupported parameter: temperature", and fill `code`, `param` and `type` when the backend sends them
+- `parallel_tool_calls=False`, `strict` on a function tool and `detail` on an image are sent instead of being dropped
+
+- `responses.create` and `responses.parse` work without `stream=True`, sync and async. They stream internally and return the assembled `Response`, which now also fills `output_text` and `raw_response`
+- Structured output works: `response_format` is sent as `text.format`, the form the Codex backend accepts, in `chat.completions.create`, `chat.completions.parse` and `responses.parse`
+- `run_tools` and `arun_tools` resend the whole conversation each round. The backend rejects `previous_response_id`, so any call that used a tool failed on its second round
+- `max_tokens` and `max_completion_tokens` are sent as `max_output_tokens`, `reasoning_effort` as `reasoning.effort`, and a Chat Completions style `tool_choice` in the Responses form. Passing two spellings of the same setting raises `ValueError`
+- `responses.create` accepts `messages` and a plain string `input`
+- Output cut off by the token limit is returned with `finish_reason="length"` instead of raising "No response.completed event found", and a failed response raises with the backend's message
+- Documentation and examples use a model the backend currently serves, the stream event names it actually sends and the right install command
+
 ## 4.0.3
 
 ### Fixed

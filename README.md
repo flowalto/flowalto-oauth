@@ -1,6 +1,6 @@
 [English](README.md) | [한국어](README.ko.md)
 
-# oauth-codex
+# flowalto-oauth
 
 OAuth PKCE-based Python SDK for the Codex backend.
 
@@ -15,24 +15,24 @@ OAuth PKCE-based Python SDK for the Codex backend.
 ## Installation
 
 ```bash
-pip install oauth-codex
+pip install flowalto-oauth
 ```
 
-Requires Python 3.11 or newer.
+Requires Python 3.11 or newer. The former import name, `oauth_codex`, still works as an alias.
 
 ## Quick Start
 
 ### Synchronous Client
 
 ```python
-from oauth_codex import Client
+from flowalto_oauth import Client
 
 client = Client()
 client.authenticate()
 
 completion = client.chat.completions.create(
-    model="gpt-5.3-codex",
-    messages=[{"role": "user", "content": "Hello from oauth-codex"}],
+    model="gpt-6.3-astra",
+    messages=[{"role": "user", "content": "Hello from flowalto-oauth"}],
 )
 print(completion.choices[0].message.content)
 ```
@@ -42,7 +42,7 @@ print(completion.choices[0].message.content)
 ```python
 import asyncio
 
-from oauth_codex import AsyncClient
+from flowalto_oauth import AsyncClient
 
 
 async def main():
@@ -50,7 +50,7 @@ async def main():
     await client.authenticate()
 
     completion = await client.chat.completions.create(
-        model="gpt-5.3-codex",
+        model="gpt-6.3-astra",
         messages=[{"role": "user", "content": "Hello async"}],
     )
     print(completion.choices[0].message.content)
@@ -68,9 +68,9 @@ client = Client()
 client.authenticate()
 ```
 
-On first authentication, the SDK prints an authorization URL, waits for the browser sign-in flow, and asks you to paste the localhost callback URL back into the terminal. Tokens are stored locally and refreshed automatically on later requests.
+On first authentication, the SDK opens the sign-in page in your browser, prints its URL in case that fails, and waits for the browser to return to localhost. Tokens are stored locally and refreshed automatically on later requests.
 
-By default, oauth-codex stores tokens in the OS keyring when available. If keyring storage fails, it falls back to a per-user file in the platform-native config directory, such as `%LOCALAPPDATA%\\oauth-codex\\auth.json` on Windows, `~/Library/Application Support/oauth-codex/auth.json` on macOS, or `~/.config/oauth-codex/auth.json` on Linux. Legacy `~/.oauth_codex/auth.json` files are migrated automatically when read.
+By default, flowalto-oauth stores tokens in the OS keyring when available. If keyring storage fails, it falls back to a per-user file in the platform-native config directory, such as `%LOCALAPPDATA%\\oauth-codex\\auth.json` on Windows, `~/Library/Application Support/oauth-codex/auth.json` on macOS, or `~/.config/oauth-codex/auth.json` on Linux. Legacy `~/.oauth_codex/auth.json` files are migrated automatically when read.
 
 For deterministic deployments on clean machines, you can control the storage backend explicitly:
 
@@ -87,7 +87,7 @@ For headless servers, use `CODEX_OAUTH_TOKEN_STORE=file` and set `CODEX_OAUTH_TO
 
 ```python
 response = client.chat.completions.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "Write a sorting function"}],
 )
 print(response.choices[0].message.content)
@@ -97,7 +97,7 @@ print(response.choices[0].message.content)
 
 ```python
 response = client.responses.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "Analyze this code snippet."}],
 )
 print(response.output_text)
@@ -107,10 +107,10 @@ print(response.output_text)
 
 ```python
 for event in client.responses.stream(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "Say hello in three words"}],
 ):
-    if event.type == "text_delta" and event.delta:
+    if event.type == "response.output_text.delta" and event.delta:
         print(event.delta, end="", flush=True)
 ```
 
@@ -126,7 +126,7 @@ class Summary(BaseModel):
 
 
 response = client.responses.parse(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "Return JSON with title and score"}],
     response_format=Summary,
 )
@@ -141,25 +141,35 @@ def add(a: int, b: int) -> int:
 
 
 completion = client.beta.chat.completions.run_tools(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "What is 2 + 3?"}],
     tools=[add],
 )
 print(completion.choices[0].message.content)
 ```
 
+### Models And Parameters
+
+The Codex backend serves the models your ChatGPT account can use, which are not the same as the OpenAI API's. `client.models.list()` returns them. A model it does not offer you fails with a 400 that names the model.
+
+It also accepts fewer parameters than the OpenAI API. These Chat Completions spellings are translated for you:
+
+| You pass | Sent as |
+|---|---|
+| `response_format` | `text.format` |
+| `max_tokens`, `max_completion_tokens` | `max_output_tokens` |
+| `reasoning_effort` | `reasoning.effort` |
+
+Parameters the backend does not support, such as `temperature`, `top_p`, `stop` and `previous_response_id`, are not dropped silently: the request fails with a `BadRequestError` that names the parameter. When output is cut off by the token limit, `finish_reason` is `"length"`.
+
 ## Available Namespaces
 
 - `client.chat.completions`
 - `client.responses`
-- `client.files`
-- `client.vector_stores`
-- `client.vector_stores.files`
-- `client.vector_stores.file_batches`
 - `client.models`
-- `client.beta.chat.completions`
+- `client.beta.chat.completions` (the same object as `client.chat.completions`)
 
-`AsyncClient` exposes the same namespaces with async methods.
+`AsyncClient` exposes the same namespaces with async methods. Its `parse` and `run_tools` are named `aparse` and `arun_tools`.
 
 ## Removed In 4.0
 
@@ -181,7 +191,6 @@ The package exports OpenAI-style exception classes such as `AuthenticationError`
 
 ```bash
 pip install -e .[dev]
-pytest -q
 python -m build
 ```
 

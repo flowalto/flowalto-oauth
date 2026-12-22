@@ -29,4 +29,4 @@
 ## 함께 보기
 
 - [Client 메서드](client.md)
-- [마이그레이션 가이드](../../migration_openai_to_oauth_codex.md)
+- [마이그레이션 가이드](../../migration_openai_to_flowalto_oauth.md)

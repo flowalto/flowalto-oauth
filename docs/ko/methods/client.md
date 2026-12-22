@@ -2,25 +2,25 @@
 
 # Client 메서드
 
-`oauth-codex`는 두 개의 1급 클라이언트를 제공합니다.
+`flowalto-oauth`는 두 개의 1급 클라이언트를 제공합니다.
 
 | 클래스 | import | 사용 상황 |
 |---|---|---|
-| `Client` | `from oauth_codex import Client` | 동기 / blocking 코드 |
-| `AsyncClient` | `from oauth_codex import AsyncClient` | `async`/`await` 코드, 이벤트 루프 |
+| `Client` | `from flowalto_oauth import Client` | 동기 / blocking 코드 |
+| `AsyncClient` | `from flowalto_oauth import AsyncClient` | `async`/`await` 코드, 이벤트 루프 |
 
 두 클라이언트는 같은 네임스페이스를 제공하며, `AsyncClient`만 비동기 메서드를 사용합니다.
 
 ## 생성
 
 ```python
-from oauth_codex import Client
+from flowalto_oauth import Client
 
 client = Client()
 ```
 
 ```python
-from oauth_codex import AsyncClient
+from flowalto_oauth import AsyncClient
 
 client = AsyncClient()
 ```
@@ -40,7 +40,7 @@ await client.authenticate()
 
 ```python
 response = client.chat.completions.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "안녕!"}],
 )
 print(response.choices[0].message.content)
@@ -48,7 +48,7 @@ print(response.choices[0].message.content)
 
 ```python
 response = await client.chat.completions.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "비동기 안녕!"}],
 )
 print(response.choices[0].message.content)
@@ -66,7 +66,7 @@ class Summary(BaseModel):
 
 
 completion = client.chat.completions.parse(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "title과 score를 가진 JSON을 반환해줘"}],
     response_format=Summary,
 )
@@ -79,7 +79,7 @@ print(completion.parsed)
 
 ```python
 response = client.responses.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "이 코드를 분석해줘"}],
 )
 print(response.output_text)
@@ -89,7 +89,7 @@ print(response.output_text)
 
 ```python
 response = client.responses.parse(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "title과 score를 가진 JSON을 반환해줘"}],
     response_format=Summary,
 )
@@ -100,21 +100,11 @@ print(response.parsed)
 
 ```python
 for event in client.responses.stream(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "짧게 인사해줘"}],
 ):
-    if event.type == "text_delta" and event.delta:
+    if event.type == "response.output_text.delta" and event.delta:
         print(event.delta, end="", flush=True)
-```
-
-### 입력 토큰 계산
-
-```python
-tokens = client.responses.input_tokens.count(
-    model="gpt-5.3-codex",
-    input="hello",
-)
-print(tokens.input_tokens)
 ```
 
 ## Beta Tool Loop
@@ -127,7 +117,7 @@ def add(a: int, b: int) -> int:
 
 
 completion = client.beta.chat.completions.run_tools(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "1 + 2는 얼마야?"}],
     tools=[add],
 )
@@ -136,15 +126,39 @@ print(completion.choices[0].message.content)
 
 `AsyncClient`에서는 `await client.beta.chat.completions.arun_tools(...)`를 사용합니다.
 
-## Files, Vector Stores, Models
+## Models
 
 ```python
-uploaded = client.files.create(file=b"hello", purpose="assistants")
-vector_store = client.vector_stores.create(name="docs", file_ids=[uploaded.id])
-linked = client.vector_stores.files.create(vector_store.id, file_id=uploaded.id)
-batch = client.vector_stores.file_batches.create(vector_store.id, file_ids=[uploaded.id])
-models = client.models.list()
-print(uploaded.id, vector_store.id, linked.id, batch.id, models.object)
+for model in client.models.list().data:
+    print(model.id)
+```
+
+## 파일 보내기
+
+백엔드에는 파일 저장소가 없으므로 파일은 메시지 안에 직접 넣습니다.
+
+```python
+import base64
+
+with open("report.pdf", "rb") as f:
+    data = base64.b64encode(f.read()).decode()
+
+completion = client.chat.completions.create(
+    model="gpt-6.3-astra",
+    messages=[
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "이 파일을 요약해줘"},
+                {
+                    "type": "input_file",
+                    "filename": "report.pdf",
+                    "file_data": f"data:application/pdf;base64,{data}",
+                },
+            ],
+        }
+    ],
+)
 ```
 
 ## 4.0에서 제거된 표면
@@ -157,4 +171,4 @@ print(uploaded.id, vector_store.id, linked.id, batch.id, models.object)
 ## 함께 보기
 
 - [제거된 API 안내](removed_apis.md)
-- [마이그레이션 가이드](../../migration_openai_to_oauth_codex.md)
+- [마이그레이션 가이드](../../migration_openai_to_flowalto_oauth.md)

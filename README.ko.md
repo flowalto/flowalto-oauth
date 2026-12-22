@@ -1,6 +1,6 @@
 [English](README.md) | [한국어](README.ko.md)
 
-# oauth-codex
+# flowalto-oauth
 
 Codex 백엔드를 위한 OAuth PKCE 기반 Python SDK입니다.
 
@@ -14,24 +14,24 @@ Codex 백엔드를 위한 OAuth PKCE 기반 Python SDK입니다.
 ## 설치
 
 ```bash
-pip install oauth-codex
+pip install flowalto-oauth
 ```
 
-Python 3.11 이상이 필요합니다.
+Python 3.11 이상이 필요합니다. 이전 import 이름인 `oauth_codex`도 별칭으로 계속 사용할 수 있습니다.
 
 ## 빠른 시작
 
 ### 동기 클라이언트
 
 ```python
-from oauth_codex import Client
+from flowalto_oauth import Client
 
 client = Client()
 client.authenticate()
 
 completion = client.chat.completions.create(
-    model="gpt-5.3-codex",
-    messages=[{"role": "user", "content": "oauth-codex 안녕"}],
+    model="gpt-6.3-astra",
+    messages=[{"role": "user", "content": "flowalto-oauth 안녕"}],
 )
 print(completion.choices[0].message.content)
 ```
@@ -41,7 +41,7 @@ print(completion.choices[0].message.content)
 ```python
 import asyncio
 
-from oauth_codex import AsyncClient
+from flowalto_oauth import AsyncClient
 
 
 async def main():
@@ -49,7 +49,7 @@ async def main():
     await client.authenticate()
 
     completion = await client.chat.completions.create(
-        model="gpt-5.3-codex",
+        model="gpt-6.3-astra",
         messages=[{"role": "user", "content": "비동기 호출"}],
     )
     print(completion.choices[0].message.content)
@@ -62,7 +62,7 @@ asyncio.run(main())
 
 이 SDK는 API 키를 지원하지 않고 OAuth PKCE만 사용합니다.
 
-최초 인증 시 SDK가 브라우저용 인증 URL을 출력하고, 로그인 후 리디렉트된 `localhost` callback URL을 터미널에 붙여넣도록 안내합니다. 이후에는 저장된 토큰을 자동으로 재사용하고 만료 시 자동으로 갱신합니다.
+최초 인증 시 SDK가 브라우저에서 로그인 페이지를 열고, 열리지 않을 때를 위해 URL도 출력한 뒤, 브라우저가 `localhost`로 돌아올 때까지 기다립니다. 이후에는 저장된 토큰을 자동으로 재사용하고 만료 시 자동으로 갱신합니다.
 
 ```python
 client = Client()
@@ -75,7 +75,7 @@ client.authenticate()
 
 ```python
 response = client.chat.completions.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "정렬 함수를 작성해줘"}],
 )
 print(response.choices[0].message.content)
@@ -85,7 +85,7 @@ print(response.choices[0].message.content)
 
 ```python
 response = client.responses.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "다음 코드를 분석해줘"}],
 )
 print(response.output_text)
@@ -95,10 +95,10 @@ print(response.output_text)
 
 ```python
 for event in client.responses.stream(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "세 단어로 인사해줘"}],
 ):
-    if event.type == "text_delta" and event.delta:
+    if event.type == "response.output_text.delta" and event.delta:
         print(event.delta, end="", flush=True)
 ```
 
@@ -114,7 +114,7 @@ class Summary(BaseModel):
 
 
 response = client.responses.parse(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "title과 score를 가진 JSON을 반환해줘"}],
     response_format=Summary,
 )
@@ -129,25 +129,35 @@ def add(a: int, b: int) -> int:
 
 
 completion = client.beta.chat.completions.run_tools(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "2 + 3은 얼마야?"}],
     tools=[add],
 )
 print(completion.choices[0].message.content)
 ```
 
+### 모델과 파라미터
+
+Codex 백엔드는 ChatGPT 계정에서 사용할 수 있는 모델만 제공하며, OpenAI API의 모델 목록과 다릅니다. 목록은 `client.models.list()`로 확인할 수 있습니다. 제공되지 않는 모델을 요청하면 모델 이름이 포함된 400 오류가 발생합니다.
+
+지원하는 파라미터도 OpenAI API보다 적습니다. 다음 Chat Completions 표기는 자동으로 변환됩니다.
+
+| 전달하는 값 | 실제 전송 |
+|---|---|
+| `response_format` | `text.format` |
+| `max_tokens`, `max_completion_tokens` | `max_output_tokens` |
+| `reasoning_effort` | `reasoning.effort` |
+
+`temperature`, `top_p`, `stop`, `previous_response_id`처럼 백엔드가 지원하지 않는 파라미터는 조용히 제거되지 않고, 파라미터 이름이 포함된 `BadRequestError`가 발생합니다. 토큰 한도로 출력이 잘리면 `finish_reason`은 `"length"`입니다.
+
 ## 제공 네임스페이스
 
 - `client.chat.completions`
 - `client.responses`
-- `client.files`
-- `client.vector_stores`
-- `client.vector_stores.files`
-- `client.vector_stores.file_batches`
 - `client.models`
-- `client.beta.chat.completions`
+- `client.beta.chat.completions` (`client.chat.completions`와 같은 객체)
 
-`AsyncClient`도 같은 네임스페이스를 비동기 방식으로 제공합니다.
+`AsyncClient`도 같은 네임스페이스를 비동기 방식으로 제공합니다. `parse`와 `run_tools`의 이름은 각각 `aparse`와 `arun_tools`입니다.
 
 ## 4.0에서 제거된 표면
 
@@ -165,7 +175,6 @@ print(completion.choices[0].message.content)
 
 ```bash
 pip install -e .[dev]
-pytest -q
 python -m build
 ```
 

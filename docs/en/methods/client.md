@@ -2,25 +2,25 @@
 
 # Client Methods
 
-`oauth-codex` exposes two first-class clients:
+`flowalto-oauth` exposes two first-class clients:
 
 | Class | Import | Use when |
 |---|---|---|
-| `Client` | `from oauth_codex import Client` | Synchronous / blocking code |
-| `AsyncClient` | `from oauth_codex import AsyncClient` | `async`/`await` code, event loops |
+| `Client` | `from flowalto_oauth import Client` | Synchronous / blocking code |
+| `AsyncClient` | `from flowalto_oauth import AsyncClient` | `async`/`await` code, event loops |
 
 Both clients expose the same namespaces. The async client uses native async methods; the sync client uses blocking methods.
 
 ## Construction
 
 ```python
-from oauth_codex import Client
+from flowalto_oauth import Client
 
 client = Client()
 ```
 
 ```python
-from oauth_codex import AsyncClient
+from flowalto_oauth import AsyncClient
 
 client = AsyncClient()
 ```
@@ -40,7 +40,7 @@ Tokens are stored locally and refreshed automatically on later requests.
 
 ```python
 response = client.chat.completions.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "Hello!"}],
 )
 print(response.choices[0].message.content)
@@ -48,7 +48,7 @@ print(response.choices[0].message.content)
 
 ```python
 response = await client.chat.completions.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "Hello async!"}],
 )
 print(response.choices[0].message.content)
@@ -66,7 +66,7 @@ class Summary(BaseModel):
 
 
 completion = client.chat.completions.parse(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "Return JSON with title and score"}],
     response_format=Summary,
 )
@@ -79,7 +79,7 @@ print(completion.parsed)
 
 ```python
 response = client.responses.create(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "Analyze this code."}],
 )
 print(response.output_text)
@@ -89,7 +89,7 @@ print(response.output_text)
 
 ```python
 response = client.responses.parse(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "Return JSON with title and score"}],
     response_format=Summary,
 )
@@ -100,21 +100,11 @@ print(response.parsed)
 
 ```python
 for event in client.responses.stream(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     input=[{"role": "user", "content": "Say hello"}],
 ):
-    if event.type == "text_delta" and event.delta:
+    if event.type == "response.output_text.delta" and event.delta:
         print(event.delta, end="", flush=True)
-```
-
-### Input token counting
-
-```python
-tokens = client.responses.input_tokens.count(
-    model="gpt-5.3-codex",
-    input="hello",
-)
-print(tokens.input_tokens)
 ```
 
 ## Beta Tool Loop
@@ -127,7 +117,7 @@ def add(a: int, b: int) -> int:
 
 
 completion = client.beta.chat.completions.run_tools(
-    model="gpt-5.3-codex",
+    model="gpt-6.3-astra",
     messages=[{"role": "user", "content": "What is 1 + 2?"}],
     tools=[add],
 )
@@ -136,15 +126,39 @@ print(completion.choices[0].message.content)
 
 `AsyncClient` exposes `await client.beta.chat.completions.arun_tools(...)` for async callables.
 
-## Files, Vector Stores, and Models
+## Models
 
 ```python
-uploaded = client.files.create(file=b"hello", purpose="assistants")
-vector_store = client.vector_stores.create(name="docs", file_ids=[uploaded.id])
-linked = client.vector_stores.files.create(vector_store.id, file_id=uploaded.id)
-batch = client.vector_stores.file_batches.create(vector_store.id, file_ids=[uploaded.id])
-models = client.models.list()
-print(uploaded.id, vector_store.id, linked.id, batch.id, models.object)
+for model in client.models.list().data:
+    print(model.id)
+```
+
+## Sending Files
+
+The backend has no file storage, so files travel inside the message:
+
+```python
+import base64
+
+with open("report.pdf", "rb") as f:
+    data = base64.b64encode(f.read()).decode()
+
+completion = client.chat.completions.create(
+    model="gpt-6.3-astra",
+    messages=[
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "Summarize this file."},
+                {
+                    "type": "input_file",
+                    "filename": "report.pdf",
+                    "file_data": f"data:application/pdf;base64,{data}",
+                },
+            ],
+        }
+    ],
+)
 ```
 
 ## Removed In 4.0
@@ -157,4 +171,4 @@ print(uploaded.id, vector_store.id, linked.id, batch.id, models.object)
 ## See also
 
 - [Removed APIs Guide](removed_apis.md)
-- [Migration Guide](../../migration_openai_to_oauth_codex.md)
+- [Migration Guide](../../migration_openai_to_flowalto_oauth.md)

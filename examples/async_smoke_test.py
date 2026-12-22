@@ -15,7 +15,7 @@ sys.path.insert(0, _SRC_PATH_STR)
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Async chat completion smoke test")
-    parser.add_argument("--model", default="gpt-5.3-codex", help="Model name")
+    parser.add_argument("--model", default="gpt-6.3-astra", help="Model name")
     parser.add_argument(
         "--prompt",
         default="Summarize OAuth PKCE in two bullets.",
@@ -25,7 +25,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 async def _run(model: str, prompt: str) -> int:
-    from oauth_codex import AsyncClient
+    from flowalto_oauth import AsyncClient
 
     client = AsyncClient()
     await client.authenticate()

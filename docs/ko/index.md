@@ -1,6 +1,6 @@
 [English](../en/index.md) | [한국어](index.md)
 
-# oauth-codex 문서 (한국어)
+# flowalto-oauth 문서 (한국어)
 
 ## 시작하기
 
@@ -9,9 +9,9 @@
 
 ## 업그레이드 및 마이그레이션
 
-- [Migration: OpenAI SDK -> oauth-codex](../migration_openai_to_oauth_codex.md)
+- [Migration: OpenAI SDK -> flowalto-oauth](../migration_openai_to_flowalto_oauth.md)
 - [제거된 API 안내](methods/removed_apis.md)
 
 ## 보조 문서
 
-- [Stream Event Schema v1](../stream_event_schema_v1.md)
+- [Stream Events](../stream_event_schema_v1.md)

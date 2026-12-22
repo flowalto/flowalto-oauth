@@ -29,4 +29,4 @@ Version 4.0 removes the remaining generate-first and legacy compatibility surfac
 ## See also
 
 - [Client Methods](client.md)
-- [Migration Guide](../../migration_openai_to_oauth_codex.md)
+- [Migration Guide](../../migration_openai_to_flowalto_oauth.md)

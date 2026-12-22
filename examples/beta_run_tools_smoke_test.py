@@ -14,12 +14,12 @@ sys.path.insert(0, _SRC_PATH_STR)
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Beta run_tools smoke test")
-    parser.add_argument("--model", default="gpt-5.3-codex", help="Model name")
+    parser.add_argument("--model", default="gpt-6.3-astra", help="Model name")
     return parser
 
 
 def main() -> int:
-    from oauth_codex import Client
+    from flowalto_oauth import Client
 
     args = _build_parser().parse_args()
     client = Client()

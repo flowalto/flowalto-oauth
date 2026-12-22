@@ -20,25 +20,18 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "build>=1.2.0",
-  "pytest>=8.0.0",
-  "pytest-asyncio>=0.23.0",
   "twine>=5.0.0",
 ]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+py-modules = ["oauth_codex"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.dynamic]
-version = {attr = "oauth_codex._version.__version__"}
+version = {attr = "flowalto_oauth._version.__version__"}
 
 [tool.setuptools.package-data]
-oauth_codex = ["py.typed"]
-
-[tool.pytest.ini_options]
-addopts = "-q"
-asyncio_mode = "auto"
-pythonpath = ["src"]
-testpaths = ["tests"]
+flowalto_oauth = ["py.typed"]

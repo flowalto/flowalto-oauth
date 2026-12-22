@@ -1,5 +1,0 @@
-from __future__ import annotations
-
-from .chat import ChatCompletion
-
-__all__ = ["ChatCompletion"]

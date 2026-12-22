@@ -16,7 +16,7 @@ DEFAULT_IMAGE_URL = "https://raw.githubusercontent.com/github/explore/main/topic
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Image input chat completion smoke test")
-    parser.add_argument("--model", default="gpt-5.3-codex", help="Model name")
+    parser.add_argument("--model", default="gpt-6.3-astra", help="Model name")
     parser.add_argument(
         "--prompt",
         default="Describe this image in one short sentence.",
@@ -27,7 +27,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    from oauth_codex import Client
+    from flowalto_oauth import Client
 
     args = _build_parser().parse_args()
     client = Client()
